@@ -127,7 +127,7 @@ func (s *bboltTokenStore) Revoke(name string) error {
 
 func (s *bboltTokenStore) List() []TokenInfo {
 	var result []TokenInfo
-	s.db.View(func(tx *bolt.Tx) error {
+	if err := s.db.View(func(tx *bolt.Tx) error {
 		return tx.Bucket(tokenBucket).ForEach(func(k, v []byte) error {
 			var info TokenInfo
 			if err := json.Unmarshal(v, &info); err != nil {
@@ -141,7 +141,9 @@ func (s *bboltTokenStore) List() []TokenInfo {
 			})
 			return nil
 		})
-	})
+	}); err != nil {
+		fmt.Fprintf(os.Stderr, "caddy-rift: failed to list tokens: %v\n", err)
+	}
 	return result
 }
 
@@ -152,7 +154,7 @@ func (s *bboltTokenStore) Close() error {
 func (s *bboltTokenStore) CleanExpired() int {
 	now := time.Now()
 	var expired [][]byte
-	s.db.View(func(tx *bolt.Tx) error {
+	if err := s.db.View(func(tx *bolt.Tx) error {
 		return tx.Bucket(tokenBucket).ForEach(func(k, v []byte) error {
 			var info TokenInfo
 			if err := json.Unmarshal(v, &info); err != nil {
@@ -163,16 +165,22 @@ func (s *bboltTokenStore) CleanExpired() int {
 			}
 			return nil
 		})
-	})
+	}); err != nil {
+		fmt.Fprintf(os.Stderr, "caddy-rift: failed to scan expired tokens: %v\n", err)
+		return 0
+	}
 	if len(expired) == 0 {
 		return 0
 	}
-	s.db.Update(func(tx *bolt.Tx) error {
+	if err := s.db.Update(func(tx *bolt.Tx) error {
 		b := tx.Bucket(tokenBucket)
 		for _, k := range expired {
 			_ = b.Delete(k)
 		}
 		return nil
-	})
+	}); err != nil {
+		fmt.Fprintf(os.Stderr, "caddy-rift: failed to delete expired tokens: %v\n", err)
+		return 0
+	}
 	return len(expired)
 }

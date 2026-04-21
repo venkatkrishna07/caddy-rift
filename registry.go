@@ -150,12 +150,17 @@ func (r *tunnelRegistry) status(name string) tunnelState {
 }
 
 // reconcile updates the registry to match a new set of declared tunnel names.
+// Tunnels not in the declared set are removed entirely instead of lingering
+// as deprecated, preventing unbounded map growth across config reloads.
 func (r *tunnelRegistry) reconcile(declared map[string]struct{}) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	for name, t := range r.tunnels {
 		if _, keep := declared[name]; !keep {
-			t.state = stateDeprecated
+			if t.state == stateClaimed && t.Conn != nil {
+				_ = t.Conn.CloseWithError(3, "tunnel removed from config")
+			}
+			delete(r.tunnels, name)
 		} else if t.state == stateDeprecated {
 			t.state = stateUnclaimed
 		}

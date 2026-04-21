@@ -63,7 +63,7 @@ type App struct {
 	// tokenConns maps token name → active QUIC connections for that token.
 	// Used to kill sessions on token revocation.
 	tokenConnsMu sync.Mutex
-	tokenConns   map[string][]*quic.Conn
+	tokenConns   map[string]map[*quic.Conn]struct{}
 }
 
 var _ caddy.App = (*App)(nil)
@@ -81,7 +81,7 @@ func (a *App) Provision(ctx caddy.Context) error {
 	a.workers = newWorkerGroup(a.logger)
 	a.registry = getOrCreateRegistry(a.Listen)
 	a.connByIP = make(map[string]int)
-	a.tokenConns = make(map[string][]*quic.Conn)
+	a.tokenConns = make(map[string]map[*quic.Conn]struct{})
 
 	if a.Listen == "" {
 		a.Listen = ":4443"
@@ -521,21 +521,20 @@ func (a *App) openTokenStore() (TokenStore, error) {
 func (a *App) trackTokenConn(tokenName string, conn *quic.Conn) {
 	a.tokenConnsMu.Lock()
 	defer a.tokenConnsMu.Unlock()
-	a.tokenConns[tokenName] = append(a.tokenConns[tokenName], conn)
+	if a.tokenConns[tokenName] == nil {
+		a.tokenConns[tokenName] = make(map[*quic.Conn]struct{})
+	}
+	a.tokenConns[tokenName][conn] = struct{}{}
 }
 
 func (a *App) untrackTokenConn(tokenName string, conn *quic.Conn) {
 	a.tokenConnsMu.Lock()
 	defer a.tokenConnsMu.Unlock()
-	conns := a.tokenConns[tokenName]
-	for i, c := range conns {
-		if c == conn {
-			a.tokenConns[tokenName] = append(conns[:i], conns[i+1:]...)
-			break
+	if conns, ok := a.tokenConns[tokenName]; ok {
+		delete(conns, conn)
+		if len(conns) == 0 {
+			delete(a.tokenConns, tokenName)
 		}
-	}
-	if len(a.tokenConns[tokenName]) == 0 {
-		delete(a.tokenConns, tokenName)
 	}
 }
 
@@ -546,7 +545,7 @@ func (a *App) killTokenSessions(tokenName string) int {
 	delete(a.tokenConns, tokenName)
 	a.tokenConnsMu.Unlock()
 
-	for _, conn := range conns {
+	for conn := range conns {
 		_ = conn.CloseWithError(2, "token revoked")
 	}
 	return len(conns)

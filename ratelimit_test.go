@@ -46,6 +46,28 @@ func TestAuthRateLimiterResetsAfterWindow(t *testing.T) {
 	}
 }
 
+func TestAuthRateLimiterCleanupEvictsExpired(t *testing.T) {
+	rl := newAuthRateLimiter(3, 50*time.Millisecond)
+	rl.cleanupThreshold = 5
+
+	// Fill with expired entries
+	for i := range 6 {
+		rl.recordFailure("10.0.0." + string(rune('0'+i)))
+	}
+	time.Sleep(60 * time.Millisecond)
+
+	// Next call triggers cleanup
+	rl.allow("10.0.0.99")
+
+	rl.mu.Lock()
+	remaining := len(rl.failures)
+	rl.mu.Unlock()
+
+	if remaining != 0 {
+		t.Fatalf("expected 0 entries after cleanup, got %d", remaining)
+	}
+}
+
 func TestAuthRateLimiterResetOnSuccess(t *testing.T) {
 	rl := newAuthRateLimiter(3, 30*time.Second)
 	rl.recordFailure("10.0.0.1")
