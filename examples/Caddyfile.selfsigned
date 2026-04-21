@@ -1,0 +1,18 @@
+{
+	rift {
+		listen :4443
+		tls_cert /tmp/rift-certs/rift.crt
+		tls_key  /tmp/rift-certs/rift.key
+		token_file /tmp/rift-tokens.json
+		default_token_ttl 24h
+	}
+}
+
+test.tunnel.local {
+	tls /tmp/rift-certs/rift.crt /tmp/rift-certs/rift.key
+	reverse_proxy rift-tunnel {
+		transport rift {
+			tunnel myapp
+		}
+	}
+}
