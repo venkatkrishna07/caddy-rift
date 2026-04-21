@@ -9,7 +9,7 @@ Expose private apps through your existing Caddy. No extra process, no vendor in 
 
 </div>
 
-caddy-rift is a Caddy plugin built on [rift](https://github.com/venkatkrishna07/rift). The rift client runs on your private network and dials out to Caddy over QUIC. Caddy routes public traffic to it like any other upstream — your domain, your TLS certs, your middleware, your logs.
+caddy-rift is a Caddy plugin built on [rift](https://github.com/venkatkrishna07/rift). A rift client runs on the private network and dials out to Caddy over QUIC. From Caddy's perspective, the tunnel is just another upstream — TLS, middleware, and logs all work as usual.
 
 
 ```
