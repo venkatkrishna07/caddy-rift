@@ -171,25 +171,25 @@ func TestReconcile(t *testing.T) {
 	if s := r.status("a"); s != stateUnclaimed {
 		t.Fatalf("a: expected unclaimed, got %d", s)
 	}
-	if s := r.status("b"); s != stateDeprecated {
-		t.Fatalf("b: expected deprecated, got %d", s)
+	if s := r.status("b"); s != stateUndeclared {
+		t.Fatalf("b: expected undeclared (removed), got %d", s)
 	}
-	if s := r.status("c"); s != stateDeprecated {
-		t.Fatalf("c: expected deprecated, got %d", s)
+	if s := r.status("c"); s != stateUndeclared {
+		t.Fatalf("c: expected undeclared (removed), got %d", s)
 	}
 	if s := r.status("d"); s != stateUnclaimed {
 		t.Fatalf("d: expected unclaimed, got %d", s)
 	}
 }
 
-func TestClaimDeprecatedFails(t *testing.T) {
+func TestClaimRemovedFails(t *testing.T) {
 	r := newTunnelRegistry()
 	r.declare("myapp")
 	r.reconcile(map[string]struct{}{})
 
 	_, err := r.claim("myapp", nil)
 	if !errors.Is(err, ErrTunnelNotDeclared) {
-		t.Fatalf("expected ErrTunnelNotDeclared for deprecated tunnel, got %v", err)
+		t.Fatalf("expected ErrTunnelNotDeclared for removed tunnel, got %v", err)
 	}
 }
 

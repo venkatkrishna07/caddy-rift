@@ -244,7 +244,9 @@ func (ts *jsonTokenStore) CleanExpired() int {
 	ts.mu.Unlock()
 
 	if len(expired) > 0 {
-		_ = ts.save()
+		if err := ts.save(); err != nil {
+			fmt.Fprintf(os.Stderr, "caddy-rift: failed to persist expired token cleanup: %v\n", err)
+		}
 	}
 	return len(expired)
 }
