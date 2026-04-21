@@ -1,8 +1,16 @@
+<div align="center">
+
 # caddy-rift
 
 Expose private apps through your existing Caddy. No extra process, no vendor in the request path.
 
+[![Go Version](https://img.shields.io/badge/go-1.24+-00ADD8?logo=go)](https://go.dev)
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+
+</div>
+
 caddy-rift is a Caddy plugin built on [rift](https://github.com/venkatkrishna07/rift). The rift client runs on your private network and dials out to Caddy over QUIC. Caddy routes public traffic to it like any other upstream — your domain, your TLS certs, your middleware, your logs.
+
 
 ```
 Internet ──HTTPS──> Caddy :443 ──> QUIC stream ──> rift client ──> localhost:3000

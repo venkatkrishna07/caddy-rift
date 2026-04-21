@@ -1,5 +1,6 @@
 package caddyrift
 
+// TODO : Revist this logic , lazy clean up is fine but can be done in a better way
 import (
 	"sync"
 	"time"
