@@ -1,0 +1,24 @@
+{
+	rift {
+		listen :4443
+		token_backend bolt
+		token_file /tmp/rift-test-tokens.db
+		default_token_ttl 1h
+		tcp_tunnel mydb 15432
+	}
+}
+
+localhost {
+	handle /app/* {
+		uri strip_prefix /app
+		reverse_proxy rift-tunnel {
+			transport rift {
+				tunnel dashboard
+			}
+		}
+	}
+
+	handle {
+		respond "Caddy running. SQLite + ACL test." 200
+	}
+}

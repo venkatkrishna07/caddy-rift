@@ -1,0 +1,26 @@
+# Multiple TCP tunnels — databases, cache, SSH (dev mode)
+#
+# Test:
+#   xcaddy build --with github.com/venkatkrishna07/caddy-rift=./
+#   ./caddy run --config examples/Caddyfile.tcp-multi
+#   rift client --server localhost:4443 --insecure \
+#       --expose 5432:tcp:postgres \
+#       --expose 6379:tcp:redis \
+#       --expose 22:tcp:ssh
+#   psql -h localhost -p 15432 -U postgres
+#   redis-cli -p 16379
+#   ssh -p 10022 user@localhost
+
+{
+	rift {
+		listen :4443
+		dev
+		tcp_tunnel postgres 15432
+		tcp_tunnel redis 16379
+		tcp_tunnel ssh 10022
+	}
+}
+
+localhost {
+	respond "Caddy running. TCP tunnels: postgres:15432, redis:16379, ssh:10022" 200
+}

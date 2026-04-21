@@ -1,0 +1,49 @@
+# Mixed HTTP + TCP tunnels with auth (realistic homelab setup)
+#
+# Test:
+#   xcaddy build --with github.com/venkatkrishna07/caddy-rift=./
+#   ./caddy run --config examples/Caddyfile.mixed
+#
+#   # Issue a token
+#   curl localhost:2019/rift/tokens -X POST \
+#       -H "Content-Type: application/json" \
+#       -d '{"name": "homelab", "allowed_tunnels": ["dashboard", "api", "postgres"]}'
+#
+#   # Connect one client exposing everything
+#   rift client --server localhost:4443 --insecure \
+#       --token rift_<token> \
+#       --expose 3000:http:dashboard \
+#       --expose 8080:http:api \
+#       --expose 5432:tcp:postgres
+#
+#   # Test HTTP
+#   curl -k --resolve dashboard.localhost:443:127.0.0.1 https://dashboard.localhost
+#   curl -k --resolve api.localhost:443:127.0.0.1 https://api.localhost/health
+#
+#   # Test TCP
+#   psql -h localhost -p 15432 -U postgres
+
+{
+	rift {
+		listen :4443
+		token_file /tmp/rift-tokens.json
+		default_token_ttl 168h
+		tcp_tunnel postgres 15432
+	}
+}
+
+dashboard.localhost {
+	reverse_proxy rift-tunnel {
+		transport rift {
+			tunnel dashboard
+		}
+	}
+}
+
+api.localhost {
+	reverse_proxy rift-tunnel {
+		transport rift {
+			tunnel api
+		}
+	}
+}

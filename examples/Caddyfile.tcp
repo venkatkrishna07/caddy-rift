@@ -1,0 +1,11 @@
+{
+	rift {
+		listen :4443
+		dev
+		tcp_tunnel mydb 15432
+	}
+}
+
+localhost {
+	respond "Caddy is running. TCP tunnel on port 15432" 200
+}

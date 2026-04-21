@@ -1,0 +1,38 @@
+{
+	rift {
+		listen :4443
+		tls_cert /etc/caddy/rift-cert.pem
+		tls_key  /etc/caddy/rift-key.pem
+		token_backend bolt
+		token_file /var/lib/rift/tokens.db
+		default_token_ttl 720h
+		max_total_conns 500
+		max_visitors 100
+		stream_timeout 5m
+		drain_timeout 10s
+		tcp_tunnel postgres 15432
+	}
+}
+
+dashboard.example.com {
+	reverse_proxy rift-tunnel {
+		transport rift {
+			tunnel dashboard
+		}
+	}
+}
+
+example.com {
+	handle /api/* {
+		uri strip_prefix /api
+		reverse_proxy rift-tunnel {
+			transport rift {
+				tunnel api
+			}
+		}
+	}
+
+	handle {
+		file_server
+	}
+}

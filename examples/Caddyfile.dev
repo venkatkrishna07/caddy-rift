@@ -1,0 +1,21 @@
+{
+	rift {
+		listen :4443
+		dev
+	}
+}
+
+localhost {
+	handle /app/* {
+		uri strip_prefix /app
+		reverse_proxy rift-tunnel {
+			transport rift {
+				tunnel myapp
+			}
+		}
+	}
+
+	handle {
+		respond "Caddy is running. Tunnel available at /app/" 200
+	}
+}

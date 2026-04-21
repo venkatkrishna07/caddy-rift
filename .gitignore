@@ -1,0 +1,32 @@
+# Binaries
+/caddy
+/caddy-rift
+*.exe
+
+# OS
+.DS_Store
+Thumbs.db
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Secrets & certs
+*.pem
+*.key
+rift-tokens.json
+tokens.db
+
+# Temp
+/tmp/
+*.tmp
+
+# Claude Code
+.claude/
+
+# Internal docs
+docs/superpowers/
+

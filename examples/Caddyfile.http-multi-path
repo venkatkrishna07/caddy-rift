@@ -1,0 +1,35 @@
+# Multiple HTTP tunnels on one domain via path routing (dev mode)
+#
+# Test:
+#   xcaddy build --with github.com/venkatkrishna07/caddy-rift=./
+#   ./caddy run --config examples/Caddyfile.http-multi-path
+#   rift client --server localhost:4443 --insecure --expose 3000:http:frontend
+#   rift client --server localhost:4443 --insecure --expose 8080:http:api
+#   curl -k https://localhost/
+#   curl -k https://localhost/api/health
+
+{
+	rift {
+		listen :4443
+		dev
+	}
+}
+
+localhost {
+	handle /api/* {
+		uri strip_prefix /api
+		reverse_proxy rift-tunnel {
+			transport rift {
+				tunnel api
+			}
+		}
+	}
+
+	handle {
+		reverse_proxy rift-tunnel {
+			transport rift {
+				tunnel frontend
+			}
+		}
+	}
+}

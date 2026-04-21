@@ -1,0 +1,56 @@
+# Token auth with ACL enforcement
+#
+# Test:
+#   xcaddy build --with github.com/venkatkrishna07/caddy-rift=./
+#   ./caddy run --config examples/Caddyfile.auth-acl
+#
+#   # Issue token for team-a (can only claim team-a-* tunnels)
+#   curl localhost:2019/rift/tokens -X POST \
+#       -H "Content-Type: application/json" \
+#       -d '{"name": "team-a", "allowed_tunnels": ["team-a-*"], "ttl": "24h"}'
+#
+#   # Issue token for ops (can claim any tunnel)
+#   curl localhost:2019/rift/tokens -X POST \
+#       -H "Content-Type: application/json" \
+#       -d '{"name": "ops", "ttl": "720h"}'
+#
+#   # Connect with team-a token (only team-a-dashboard works)
+#   rift client --server localhost:4443 --insecure \
+#       --token rift_<team-a-token> --expose 3000:http:team-a-dashboard
+#
+#   # This will be REJECTED (ACL denied):
+#   rift client --server localhost:4443 --insecure \
+#       --token rift_<team-a-token> --expose 3000:http:ops-panel
+#
+#   # Check active tokens and tunnels
+#   curl localhost:2019/rift/tokens | jq
+#   curl localhost:2019/rift/tunnels | jq
+#   curl localhost:2019/rift/status | jq
+#
+#   # Revoke team-a (kills their active connections)
+#   curl localhost:2019/rift/tokens?name=team-a -X DELETE
+
+{
+	rift {
+		listen :4443
+		token_file /tmp/rift-tokens.json
+		default_token_ttl 24h
+		max_visitors 50
+	}
+}
+
+team-a-dashboard.localhost {
+	reverse_proxy rift-tunnel {
+		transport rift {
+			tunnel team-a-dashboard
+		}
+	}
+}
+
+ops-panel.localhost {
+	reverse_proxy rift-tunnel {
+		transport rift {
+			tunnel ops-panel
+		}
+	}
+}

@@ -1,0 +1,32 @@
+# HTTP tunnel with subdomain routing (dev mode)
+#
+# Test:
+#   xcaddy build --with github.com/venkatkrishna07/caddy-rift=./
+#   ./caddy run --config examples/Caddyfile.http-subdomain
+#   rift client --server localhost:4443 --insecure --expose 3000:http:app1
+#   rift client --server localhost:4443 --insecure --expose 8080:http:app2
+#   curl -k --resolve app1.localhost:443:127.0.0.1 https://app1.localhost
+#   curl -k --resolve app2.localhost:443:127.0.0.1 https://app2.localhost
+
+{
+	rift {
+		listen :4443
+		dev
+	}
+}
+
+app1.localhost {
+	reverse_proxy rift-tunnel {
+		transport rift {
+			tunnel app1
+		}
+	}
+}
+
+app2.localhost {
+	reverse_proxy rift-tunnel {
+		transport rift {
+			tunnel app2
+		}
+	}
+}

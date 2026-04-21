@@ -1,0 +1,40 @@
+# Token auth with bbolt backend (production-ready, pure Go, no CGO)
+#
+# Test:
+#   xcaddy build --with github.com/venkatkrishna07/caddy-rift=./
+#   ./caddy run --config examples/Caddyfile.auth-bolt
+#
+#   curl localhost:2019/rift/tokens -X POST \
+#       -H "Content-Type: application/json" \
+#       -d '{"name": "alice", "allowed_tunnels": ["myapp"], "ttl": "720h"}'
+#
+#   rift client --server localhost:4443 --insecure \
+#       --token rift_<token> --expose 3000:http:myapp
+#
+#   ls -la /tmp/rift-tokens.db
+
+{
+	rift {
+		listen :4443
+		token_backend bolt
+		token_file /tmp/rift-tokens.db
+		default_token_ttl 720h
+		max_total_conns 500
+		max_visitors 100
+	}
+}
+
+localhost {
+	handle /app/* {
+		uri strip_prefix /app
+		reverse_proxy rift-tunnel {
+			transport rift {
+				tunnel myapp
+			}
+		}
+	}
+
+	handle {
+		respond "Caddy running with bbolt token store." 200
+	}
+}

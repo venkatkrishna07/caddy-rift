@@ -1,0 +1,22 @@
+{
+	rift {
+		listen :4443
+		token_file /tmp/rift-tokens.json
+		default_token_ttl 24h
+	}
+}
+
+localhost {
+	handle /app/* {
+		uri strip_prefix /app
+		reverse_proxy rift-tunnel {
+			transport rift {
+				tunnel myapp
+			}
+		}
+	}
+
+	handle {
+		respond "Caddy is running. Tunnel available at /app/" 200
+	}
+}
